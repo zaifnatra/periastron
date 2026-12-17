@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Periastron • Tidal encounter</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#030509;color:#f6f4ed;font:14px -apple-system,BlinkMacSystemFont,Arial,sans-serif;--pad:clamp(18px,3.6vw,84px);--gold:#ffbf81;--hair:1px solid #fff3}canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}header,footer{position:fixed;left:var(--pad);right:var(--pad);display:flex;align-items:center;gap:16px;text-shadow:0 1px 10px black}header{top:5vh}footer{bottom:5vh;flex-direction:column;align-items:stretch}.row{display:flex;align-items:center;gap:14px}.push{margin-left:auto}b{font-size:15px;letter-spacing:.28em}small,output,.mono{font:11px 'SF Mono',Menlo,monospace;letter-spacing:.13em;text-transform:uppercase}small{color:#c4c6cd}svg{vertical-align:middle;flex-shrink:0}button{color:inherit;background:#10141e85;border:var(--hair);border-radius:100px;cursor:pointer;font:inherit;min-height:40px;padding:0 17px;backdrop-filter:blur(12px)}button:hover,button[aria-pressed=true]{background:#fff2;border-color:#fff8}button:active{transform:scale(.97)}.led{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--gold);box-shadow:0 0 9px #ff9d50;margin:0 10px 1px 0}h1{font-size:clamp(28px,3vw,68px);font-weight:400;letter-spacing:-.045em;margin:6px 0 0}.data{text-align:right}.data div{font-size:clamp(16px,1.65vw,36px);margin-top:6px;font-variant-numeric:tabular-nums}.gold{color:var(--gold)}input{accent-color:#ffca91;cursor:pointer;min-width:0}#seek{flex:1;margin:0;height:2px}#play{width:44px;height:44px;padding:0}#panel{position:fixed;top:calc(5vh + 56px);right:var(--pad);width:min(335px,90vw);max-height:70vh;overflow:auto;padding:24px;background:#090e15db;backdrop-filter:blur(22px);border:var(--hair);border-radius:18px;line-height:1.5}label{display:block;margin:0 0 16px}label input{width:100%;margin:10px 0}output{float:right;line-height:21px;color:var(--gold)}p{font-size:13px;color:#c4c6cd}#film{display:none;position:fixed;inset:0;pointer-events:none;background:linear-gradient(#0008,transparent 20%,transparent 72%,#000b);font-size:1vw}.movie #film{display:block}.movie header,.movie footer,.movie #panel{display:none}#film header,#film footer{display:flex}#film b{font-size:.95em}#film small{font-size:.78em}#film svg{width:2.7em;height:2.7em}#film h1{font-size:3.2em}#film footer{bottom:6.6vh}#film .data div{font-size:1.55em}#line{position:absolute;left:var(--pad);right:var(--pad);bottom:4.4vh;height:2px;background:#ffffff28}#progress{background:var(--gold);height:100%}#shade{position:fixed;inset:0;background:black;pointer-events:none;opacity:0}#error{position:fixed;top:40%;left:10%;width:80%;text-align:center} @media(max-width:740px){.wide{display:none}header,.row{gap:9px}b{font-size:12px}small,.mono{font-size:9px}button{padding:0 12px}#info{align-items:end}footer{bottom:4vh}#panel{max-height:60vh}}
+</style></head><body>
+<canvas aria-label="Black hole and simulated stellar debris. Drag to orbit and scroll to zoom."></canvas>
+<header><svg id="logo" width="40" height="40" viewBox="-22 -22 44 44" fill="none" stroke="currentColor" stroke-width="1.6"><circle r="12"/><g transform="rotate(-32)"><ellipse rx="21" ry="5"/><path d="M-10 0H10" stroke="#090a0e" stroke-width="6"/><path d="M-21 0a21 5 0 0 0 42 0"/></g><circle cx="13" cy="-15" r="2" fill="#ffc082" stroke="none"/></svg><b>PERIASTRON</b><small class="push wide"><i class="led"></i>Schwarzschild • 10⁷ M☉</small><button id="settings" class="push" aria-expanded="false">Controls &nbsp; ≡</button></header>
+<footer><div class="row" id="info"><div><small class="gold" id="phase"></small><h1 id="title"></h1></div><div class="data push"><small>Separation</small><div id="radius"></div></div><div class="data wide"><small>Orbital speed</small><div id="velocity"></div></div></div>
+<div class="row"><button id="play" aria-label="Pause"></button><span class="mono" id="clock"></span><input type="range" id="seek" aria-label="Encounter time" min="0" max="36" step="0.01" value="0"><button id="speed">1×</button><button id="auto" aria-pressed="true">Director</button><button id="reset" title="Replay" aria-label="Replay">↺</button></div></footer>
+<section hidden id="panel"><label>Closest approach <output></output><input id="peri" type="range" min="3.1" max="5.8" value="3.4" step="0.1"></label><label>Disk intensity <output></output><input type="range" min="0" max="2" step="0.05" id="disk" value="1"></label><label>Inclination above disk <output></output><input type="range" id="angle" min="4" max="86" step="1" value="15"></label><button id="defaults">Restore defaults</button><p>Drag to orbit. Scroll or pinch to zoom. Space pauses. Director follows the encounter.</p><details><summary>About the model</summary><p>Light rays follow the Schwarzschild null orbit equation. The disk uses procedural emission and approximate Doppler brightening. Rₛ is the Schwarzschild radius.</p><p>The stellar centre follows a Newtonian parabola. At 9 Rₛ the model releases test particles under central gravity. The star and energy spread are enlarged to show the stream. Debris uses approximate direct-image lensing. No fluid forces, stellar self-gravity or relativistic debris dynamics. Timing is compressed. Readouts describe the reference orbit, not individual particles.</p></details></section>
+<div id="film"><header><span id="mark"></span><b>PERIASTRON</b><small class="push"><i class="led"></i>10⁷ M☉ &nbsp; / &nbsp; SCHWARZSCHILD</small></header><footer><div class="row"><div id="caption"><small id="chapter" class="gold"></small><h1 id="heading"></h1></div><div class="push data"><small>Separation</small><div id="range"></div></div><div style="width:9em" class="data"><small>Orbital speed</small><div id="rate"></div></div></div></footer><div id="line"><div id="progress"></div></div></div><div id="shade"></div><div id="error" role="alert"></div>
+<script>
+'use strict';
+const $=s=>document.getElementById(s), canvas=document.querySelector('canvas');
+const gl=canvas.getContext('webgl2',{antialias:false,alpha:false,preserveDrawingBuffer:location.search.includes('render')});
+function fail(msg){$('error').textContent=msg;throw Error(msg)}
+if(!gl||!gl.getExtension('EXT_color_buffer_float'))fail('This simulation needs WebGL 2 with floating-point rendering. Enable hardware acceleration or use a recent browser.');
+const vert=`#version 300 es
+out vec2 uv;
+void main(){uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(uv*2.-1.,0,1);}`;
+const common=`#version 300 es
+precision highp float;
+uniform vec2 size,focus;
+uniform float scale,time,amount,spread;
+uniform mat3 basis;
+float sq(float x){return x*x;}
+float hash(vec2 p){vec3 a=fract(p.xyx*vec3(.1031,.1030,.0973));a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
+`;
+const space=common+`
+in vec2 uv;out vec4 color;
+uniform sampler2D grain;
+float n(vec2 p){return textureLod(grain,p/256.,0.).r;}
+float fbm(vec2 p){float v=0.,a=.525;for(int i=0;i<6;i++){v+=a*n(p);p=mat2(1.68,1.19,-1.19,1.68)*p+13.7;a*=.51;}return v;}
+vec3 sky(vec3 d){
+ vec2 p=vec2(atan(d.x,d.z),asin(clamp(d.y,-1.,1.)));
+ vec2 k=vec2(d.x+d.z*.42,d.y-.28*d.x+.13*d.z);
+ float fog=fbm(k*4.+fbm(k*6.));float dust=fbm(k*21.+3.*fog);
+ vec3 c=vec3(.0014,.0023,.005)+vec3(.029,.047,.089)*pow(fog,3.)+mix(vec3(.095,.052,.041),vec3(.027,.055,.103),fog)*pow(dust,3.)*exp(-abs(k.y)*6.);
+ for(int i=0;i<3;i++){
+  vec2 q=p*vec2(1.,1.)*(i==0?55.:i==1?135.:320.);vec2 h=floor(q);float z=hash(h);
+  vec2 a=fract(q)-.15-.7*vec2(hash(h+12.),hash(h-9.));
+  float r=dot(a,a);float w=i==0?.00046:i==1?.002:.005;
+  vec3 tint=mix(vec3(.52,.72,1.),vec3(1.,.76,.5),hash(h-18.));
+  c+=tint*pow(z,16.)*(exp(-r/w)+.048*exp(-r/(w*13.)))*(i==0?3.:i==1?.62:.085);
+ }return c;
+}
+vec4 diskLight(vec3 hit,float r,float side){
+ float edge=smoothstep(2.93,3.35,r)*(1.-smoothstep(10.,22.,r));
+ float phi=atan(hit.z,hit.x)-time*.7071/pow(r,1.5)+3.4*log(r);
+ vec2 v=vec2(sin(phi),cos(phi));float a=fbm(v*3.+r*.72);
+ float f=fbm(vec2(r*3.+a*.42,v.x*1.7+v.y*2.2)+a*.4);
+ float fil=n(vec2(r*24.+a*2.,v.x*4.+f*2.));
+ float waves=.18+3.7*pow(f,3.)+1.4*pow(a,4.)+.38*fil*fil;
+ float doppler=sqrt(1.-1.5/r)/(1.+side/sqrt(2.*(r-1.)));
+ float heat=pow(3./r,1.55)*doppler;
+ vec3 tint=mix(vec3(1.,.17,.036),vec3(1.,.53,.19),smoothstep(.09,.58,heat));
+ tint=mix(tint,vec3(1.,.88,.66),smoothstep(.55,1.24,heat));
+ float bright=.78*edge*waves*pow(3.6/r,2.35)*pow(doppler,2.65);
+ return vec4(tint*bright*amount,edge*min(1.,amount)*.94);
+}
+void main(){
+ vec2 p=(uv-.5)*size/size.y*scale+focus;
+ float b=max(length(p),.0001);vec3 eye=basis[2],axis=basis*vec3(p/b,0.);
+ float crossing=atan(eye.y,-axis.y);
+ float side=dot(basis[0],axis)*length(eye.xz);
+ vec3 c=vec3(0.);float light=1.;
+ // In Schwarzschild radii: u=1/r, u''=1.5u²-u. Velocity Verlet in polar angle.
+ float u=0.,du=1./b,phi=0.;const float h=.06;
+ for(int i=0;i<174;i++){
+  float old=u;du+=.5*h*u*(1.5*u-1.);u+=h*du;du+=.5*h*u*(1.5*u-1.);
+  if(phi+h>=crossing){
+   float inv=mix(old,u,(crossing-phi)/h);
+   if(inv>.04545&&inv<.342){
+    vec3 hit=eye*cos(crossing)+axis*sin(crossing);
+    vec4 disk=diskLight(hit,1./inv,side);c+=light*disk.rgb;light*=1.-disk.a;
+   }crossing+=3.14159265;
+  }
+  if(u<=0.){float outAngle=phi+h*old/(old-u);c+=light*sky(eye*cos(outAngle)+axis*sin(outAngle));break;}
+  if(u>1.||light<.006)break;
+  phi+=h;
+ }
+ float dist=abs(b-2.598);float rim=exp(-dist*size.y/scale*.95);
+ c+=amount*vec3(1.,.51,.21)*(.9*rim+.052*exp(-dist*12.))*(1.-.66*side);
+ color=vec4(c,1.);
+}`;
+const points=common+`
+uniform highp sampler2D orbit;
+out float strength;out vec3 tint;
+void main(){
+ float id=float(gl_VertexID);vec2 seed=vec2(mod(id,257.),floor(id/257.));
+ float s=(hash(seed)+hash(seed+11.))*.5;
+ float idx=s*511.;int j=int(idx);
+ vec3 pos=mix(texelFetch(orbit,ivec2(j,0),0).xyz,texelFetch(orbit,ivec2(j+1,0),0).xyz,fract(idx));
+ float a=6.28318*hash(seed+23.)+time*.15+s*16.;
+ float fuzz=hash(seed+43.);
+ float width=mix(.55,.12,spread)*sqrt(max(.0,1.-sq(2.*s-1.)));
+ vec3 off=vec3(cos(a),sin(a),hash(seed+2.)*2.-1.);
+ pos+=off*width*sqrt(-log(max(.00001,fuzz)))*(.58+.24*sin(31.*s+time*.3));
+ vec3 loc=pos*basis;float r=length(loc),mu=loc.z/r;
+ float ca=mu+(1.-mu)/max(1.,r);
+ vec2 p=normalize(loc.xy)*r*sqrt(max(0.,(1.-ca*ca)/max(.001,1.-1./r)));
+ gl_Position=vec4((p-focus)/scale*size.y/size*2.,0.,1.);
+ float pixels=size.y/scale;
+ gl_PointSize=clamp(pixels*(.035+sq(hash(seed-21.))*.082),1.4,36.);
+ strength=(.021+.026*spread)*smoothstep(1.1,2.2,r)*(.42+1.1*hash(seed+61.));
+ if(fuzz<.025){gl_PointSize*=.62;strength*=18.;}
+ tint=mix(vec3(.085,.36,1.),vec3(.61,.85,1.),fuzz*fuzz)*strength;
+}`;
+const spark=`#version 300 es
+precision highp float;in vec3 tint;out vec4 color;
+void main(){vec2 d=gl_PointCoord-.5;color=vec4(tint*exp(-dot(d,d)*17.),0.);}`;
+const grade=common+`
+in vec2 uv;out vec4 color;uniform sampler2D image;
+vec3 blur(float level){vec2 s=exp2(level)/size*.55;return .25*(textureLod(image,uv+s,level).rgb+textureLod(image,uv-s,level).rgb+textureLod(image,uv+vec2(s.x,-s.y),level).rgb+textureLod(image,uv+vec2(-s.x,s.y),level).rgb);}
+void main(){
+ vec3 c=textureLod(image,uv,0.).rgb;
+ vec3 glow=.14*blur(2.)+.2*blur(4.)+.21*blur(5.)+.20*blur(6.)+.11*blur(7.);
+ c+=glow*vec3(.94,.8,.74);c*=1.25-.93*dot(uv-.5,uv-.5);
+ c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14);
+ c=pow(max(c,vec3(0.)),vec3(.4545));
+ color=vec4(c+(hash(gl_FragCoord.xy+fract(time))-.5)*.015,1.);
+}`;
+function program(v,f){const p=gl.createProgram();for(const [type,src] of [[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){let sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))fail(gl.getShaderInfoLog(sh));gl.attachShader(p,sh)}gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))fail(gl.getProgramInfoLog(p));return p}
+const scene=program(vert,space),star=program(points,spark),post=program(vert,grade);
+function texture(unit,filter,wrap){gl.activeTexture(gl.TEXTURE0+unit);let tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,filter);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,filter===gl.NEAREST?filter:gl.LINEAR);for(let dir of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,dir,wrap);return tex}
+let seed=19;texture(1,gl.LINEAR,gl.REPEAT);gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,256,256,0,gl.RED,gl.UNSIGNED_BYTE,Uint8Array.from({length:65536},()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed>>>24}));
+texture(2,gl.NEAREST,gl.CLAMP_TO_EDGE);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,512,1,0,gl.RGBA,gl.FLOAT,null);
+const hdr=texture(0,gl.LINEAR_MIPMAP_LINEAR,gl.CLAMP_TO_EDGE),fb=gl.createFramebuffer();
+function resize(){const ratio=Math.min(devicePixelRatio,Math.sqrt(2350000/(innerWidth*innerHeight)));canvas.width=Math.round(innerWidth*ratio);canvas.height=Math.round(innerHeight*ratio);gl.viewport(0,0,canvas.width,canvas.height);gl.activeTexture(gl.TEXTURE0);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA16F,canvas.width,canvas.height,0,gl.RGBA,gl.HALF_FLOAT,null);gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,hdr,0);if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)fail('Cannot initialise the HDR surface.')}
+resize();addEventListener('resize',resize);
+</script>
+<script src="encounter.js"></script></body></html>
